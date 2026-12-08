@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick-commerce Revenue &amp; Ops Dashboard (synthetic demo)</title>
+<script>
+  // Paste the Apps Script web app link here (ends in /exec).
+  // Leave it empty to run on the saved snapshot.json instead.
+  const SCRIPT_URL = "";
+</script>
+<script src="vendor/chart.umd.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --s1: #257de0; --s2: #f47230;
+    --good: #006c10; --critical: #dc3c3d; --warning-ink: #8a5a00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .banner { background: #fff4e5; border-bottom: 1px solid #f2d3a6; color: #6b4200;
+            padding: 8px 20px; font-size: 13px; }
+  .banner b { color: #8a2c00; }
+  header { padding: 18px 20px 6px; display: flex; flex-wrap: wrap; gap: 12px;
+           align-items: flex-end; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, input, button { font: inherit; padding: 6px 10px; border-radius: 8px;
+                          border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  button { cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  .source { font-size: 12px; color: var(--ink-2); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  main { padding: 10px 20px 40px; display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+  main > *, .two > * { min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 14px; margin: 0 0 2px; }
+  .card .hint { font-size: 12px; color: var(--ink-2); margin: 0 0 10px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: var(--ink-2); }
+  .kpi .value { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .kpi .delta { font-size: 12px; margin-top: 2px; color: var(--ink-2); }
+  .delta.good { color: var(--good); } .delta.bad { color: var(--critical); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .chartbox { position: relative; height: 240px; }
+  .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .alerts li { border: 1px solid #f3c4c4; background: #fdf2f2; border-radius: 10px; padding: 10px 12px; }
+  .alerts li.ok { border-color: #cfe8d2; background: #f2faf3; }
+  .alerts .t { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .bar { display: inline-block; width: 70px; height: 6px; background: var(--grid); border-radius: 3px;
+         vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+  .status { font-size: 12px; font-weight: 600; }
+  .status.bad { color: var(--critical); } .status.ok { color: var(--good); }
+  .tablewrap { overflow-x: auto; }
+  form.target { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .msg { font-size: 13px; }
+  .msg.good { color: var(--good); } .msg.bad { color: var(--critical); }
+  footer { color: var(--ink-2); font-size: 12px; padding: 0 20px 30px; }
+</style>
+</head>
+<body>
+<div class="banner"><b>SYNTHETIC DATA.</b> Made-up numbers for an interview demo. Not FirstClub's real data.</div>
+
+<header>
+  <div>
+    <h1>Revenue &amp; Ops Dashboard</h1>
+    <div class="sub" id="period">Loading…</div>
+  </div>
+  <div class="controls">
+    <label for="storeSel" class="sub">Store</label>
+    <select id="storeSel"><option value="ALL">All stores</option></select>
+    <button id="refresh">Refresh</button>
+    <span class="source" id="source"></span>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="two">
+    <div class="card">
+      <h2>GMV by month</h2>
+      <p class="hint">Gross order value, ₹ crore</p>
+      <div class="chartbox"><canvas id="gmvChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Cancellation rate by week</h2>
+      <p class="hint">HSR Layout vs the other stores combined</p>
+      <div class="chartbox"><canvas id="cancelChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Alerts (last 7 days)</h2>
+    <p class="hint">Rule: flag a store if cancellations are above 5% or average delivery is above 30 minutes.</p>
+    <ul class="alerts" id="alerts"></ul>
+  </section>
+
+  <section class="card">
+    <h2 id="storeTitle">Stores this month</h2>
+    <p class="hint">Actual GMV vs target. Targets are saved to the Google Sheet.</p>
+    <div class="tablewrap"><table id="storeTable"></table></div>
+    <form class="target" id="targetForm">
+      <strong>Set a target:</strong>
+      <select id="tStore"></select>
+      <input id="tValue" type="number" min="0" step="0.1" placeholder="Target in ₹ lakh, e.g. 330" required>
+      <button class="primary" type="submit" id="tSave">Save to sheet</button>
+      <span class="msg" id="tMsg"></span>
+    </form>
+  </section>
+</main>
+
+<footer>Data flow: Google Sheet → Apps Script link → this page (code on GitHub, hosted on Cloudflare Pages).</footer>
+
+<script>
+const API = new URLSearchParams(location.search).get("api") || SCRIPT_URL;
+let DATA = null;           // { columns, rows, targets }
+let charts = {};
+
+const $ = id => document.getElementById(id);
+const fmtInt = n => Math.round(n).toLocaleString("en-IN");
+const fmtCr = n => "₹" + (n / 1e7).toFixed(2) + " Cr";
+const fmtL = n => "₹" + (n / 1e5).toFixed(1) + " L";
+const pct = (a, b) => b ? (a / b * 100) : 0;
+const monthLabel = m => new Date(m + "-01T00:00:00").toLocaleString("en-IN", { month: "short", year: "numeric" });
+
+async function load() {
+  $("source").textContent = "Loading…";
+  try {
+    if (!API) throw new Error("no link");
+    const res = await fetch(API + "?action=data", { redirect: "follow" });
+    const j = await res.json();
+    if (j.error) throw new Error(j.error);
+    DATA = j;
+    $("source").innerHTML = '<span class="dot" style="background:#0aac23"></span>Live from Google Sheet';
+  } catch (e) {
+    const res = await fetch("snapshot.json");
+    DATA = await res.json();
+    $("source").innerHTML = '<span class="dot" style="background:#c2c2c2"></span>Saved snapshot' +
+      (API ? " (sheet unreachable)" : "");
+  }
+  // turn rows into objects
+  const c = DATA.columns;
+  DATA.objs = DATA.rows.map(r => Object.fromEntries(c.map((k, i) => [k, r[i]])));
+  const stores = [...new Set(DATA.objs.map(o => o.store))];
+  const cur = $("storeSel").value;
+  $("storeSel").innerHTML = '<option value="ALL">All stores</option>' + stores.map(s => `<option>${s}</option>`).join("");
+  $("storeSel").value = stores.includes(cur) ? cur : "ALL";
+  $("tStore").innerHTML = stores.map(s => `<option>${s}</option>`).join("");
+  render();
+}
+
+function sum(rows) {
+  const t = { orders: 0, gmv: 0, discount: 0, cancelled: 0, newc: 0, rep: 0, delW: 0 };
+  for (const r of rows) {
+    t.orders += r.orders; t.gmv += r.gmv; t.discount += r.discount;
+    t.cancelled += r.cancelled_orders; t.newc += r.new_customers; t.rep += r.repeat_customers;
+    t.delW += r.avg_delivery_min * r.orders;
+  }
+  t.aov = t.orders ? t.gmv / t.orders : 0;
+  t.cancelPct = pct(t.cancelled, t.orders);
+  t.discPct = pct(t.discount, t.gmv);
+  t.repeatPct = pct(t.rep, t.newc + t.rep);
+  t.delivery = t.orders ? t.delW / t.orders : 0;
+  return t;
+}
+
+function render() {
+  const sel = $("storeSel").value;
+  const rows = DATA.objs.filter(o => sel === "ALL" || o.store === sel);
+  const months = [...new Set(DATA.objs.map(o => o.date.slice(0, 7)))].sort();
+  const last = months[months.length - 1], prev = months[months.length - 2];
+  const byMonth = m => rows.filter(o => o.date.startsWith(m));
+  const L = sum(byMonth(last)), P = sum(byMonth(prev));
+
+  $("period").textContent = `${monthLabel(months[0])} to ${monthLabel(last)} · ` +
+    (sel === "ALL" ? "all stores" : sel) + ` · KPIs compare ${monthLabel(last)} with ${monthLabel(prev)}`;
+
+  // KPI tiles: [label, value, change, higherIsGood, unit]
+  const ch = (a, b) => b ? (a - b) / b * 100 : 0;
+  const kpis = [
+    ["GMV", fmtCr(L.gmv), ch(L.gmv, P.gmv), true, "%"],
+    ["Orders", fmtInt(L.orders), ch(L.orders, P.orders), true, "%"],
+    ["Avg order value", "₹" + fmtInt(L.aov), ch(L.aov, P.aov), true, "%"],
+    ["Repeat customers", L.repeatPct.toFixed(1) + "%", L.repeatPct - P.repeatPct, true, " pts"],
+    ["Cancellation rate", L.cancelPct.toFixed(1) + "%", L.cancelPct - P.cancelPct, false, " pts"],
+    ["Avg delivery time", L.delivery.toFixed(1) + " min", L.delivery - P.delivery, false, " min"],
+    ["Discount % of GMV", L.discPct.toFixed(1) + "%", L.discPct - P.discPct, false, " pts"],
+  ];
+  $("kpis").innerHTML = kpis.map(([label, val, d, upGood, unit]) => {
+    const good = Math.abs(d) < 0.05 ? "" : ((d > 0) === upGood ? "good" : "bad");
+    const arrow = d > 0 ? "▲" : d < 0 ? "▼" : "";
+    return `<div class="kpi"><div class="label">${label}</div><div class="value">${val}</div>
+      <div class="delta ${good}">${arrow} ${Math.abs(d).toFixed(1)}${unit} vs last month</div></div>`;
+  }).join("");
+
+  // Monthly GMV chart
+  const gmvByM = months.map(m => sum(byMonth(m)).gmv / 1e7);
+  drawChart("gmvChart", {
+    type: "bar",
+    data: { labels: months.map(monthLabel),
+      datasets: [{ label: "GMV (₹ Cr)", data: gmvByM, backgroundColor: getVar("--s1"),
+        borderRadius: 4, borderSkipped: "start", maxBarThickness: 36 }] },
+    options: baseOpts(v => "₹" + v.toFixed(1) + " Cr", false)
+  });
+
+  // Weekly cancellation: HSR vs others (always uses all stores)
+  const weekKey = d => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  const weeks = [...new Set(DATA.objs.map(o => weekKey(o.date)))].sort();
+  const wk = (filter) => weeks.map(w => sum(DATA.objs.filter(o => weekKey(o.date) === w && filter(o))).cancelPct);
+  drawChart("cancelChart", {
+    type: "line",
+    data: { labels: weeks.map(w => new Date(w + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })),
+      datasets: [
+        { label: "HSR Layout", data: wk(o => o.store === "HSR Layout"), borderColor: getVar("--s2"), backgroundColor: getVar("--s2"), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 },
+        { label: "Other stores", data: wk(o => o.store !== "HSR Layout"), borderColor: getVar("--s1"), backgroundColor: getVar("--s1"), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 },
+      ] },
+    options: baseOpts(v => v.toFixed(1) + "%", true)
+  });
+
+  // Alerts: last 7 days per store
+  const lastDate = DATA.objs.reduce((m, o) => o.date > m ? o.date : m, "");
+  const cut = new Date(lastDate + "T00:00:00"); cut.setDate(cut.getDate() - 6);
+  const cutS = cut.toISOString().slice(0, 10);
+  const stores = [...new Set(DATA.objs.map(o => o.store))];
+  const flagged = [];
+  for (const s of stores) {
+    const t = sum(DATA.objs.filter(o => o.store === s && o.date >= cutS));
+    const why = [];
+    if (t.cancelPct > 5) why.push(`cancellations ${t.cancelPct.toFixed(1)}% (limit 5%)`);
+    if (t.delivery > 30) why.push(`delivery ${t.delivery.toFixed(1)} min (limit 30)`);
+    if (why.length) flagged.push({ s, why, lost: t.cancelled * t.aov });
+  }
+  $("alerts").innerHTML = flagged.length
+    ? flagged.map(f => `<li><span class="t">⚠ ${f.s}</span>: ${f.why.join(", ")}. About ${fmtL(f.lost)} of orders cancelled this week.</li>`).join("")
+    : `<li class="ok">✓ All stores within limits this week.</li>`;
+
+  // Store table for the latest month
+  $("storeTitle").textContent = `Stores in ${monthLabel(last)}`;
+  const tmap = {};
+  for (const t of DATA.targets || []) tmap[t.store + "|" + t.month] = t;
+  const flaggedSet = new Set(flagged.map(f => f.s));
+  const head = `<tr><th>Store</th><th>City</th><th>GMV</th><th>Target</th><th>% of target</th><th>Orders</th><th>Cancel %</th><th>Delivery</th><th>Status</th></tr>`;
+  const body = stores.map(s => {
+    const r = DATA.objs.filter(o => o.store === s && o.date.startsWith(last));
+    const t = sum(r), tg = tmap[s + "|" + last];
+    const p = tg && tg.target_gmv ? pct(t.gmv, tg.target_gmv) : null;
+    const bad = flaggedSet.has(s);
+    return `<tr><td>${s}</td><td>${r[0] ? r[0].city : ""}</td><td>${fmtL(t.gmv)}</td>
+      <td>${tg ? fmtL(tg.target_gmv) : "–"}</td>
+      <td>${p === null ? "–" : p.toFixed(0) + "%"}<span class="bar"><span style="width:${Math.min(100, p || 0)}%"></span></span></td>
+      <td>${fmtInt(t.orders)}</td><td>${t.cancelPct.toFixed(1)}%</td><td>${t.delivery.toFixed(1)} min</td>
+      <td class="status ${bad ? "bad" : "ok"}">${bad ? "⚠ Check" : "✓ OK"}</td></tr>`;
+  }).join("");
+  $("storeTable").innerHTML = head + body;
+  DATA.lastMonth = last;
+}
+
+function getVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function baseOpts(fmt, legend) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      legend: { display: legend, position: "top", align: "start", labels: { boxWidth: 10, boxHeight: 10, color: getVar("--ink-2") } },
+      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.parsed.y)}` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: getVar("--ink-2"), maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, border: { color: getVar("--axis") } },
+      y: { beginAtZero: true, grid: { color: getVar("--grid") }, ticks: { color: getVar("--ink-2"), callback: fmt }, border: { display: false } }
+    }
+  };
+}
+
+function drawChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+
+// Write-back: save a target to the Google Sheet
+$("targetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("tMsg");
+  if (!API) { msg.className = "msg bad"; msg.textContent = "Not connected to the sheet yet, so nothing can be saved."; return; }
+  const store = $("tStore").value, value = Math.round(Number($("tValue").value) * 1e5), month = DATA.lastMonth;
+  $("tSave").disabled = true; msg.className = "msg"; msg.textContent = "Saving…";
+  try {
+    const q = new URLSearchParams({ action: "setTarget", store, month, value });
+    const res = await fetch(API + "?" + q, { redirect: "follow" });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || "failed");
+    msg.className = "msg good"; msg.textContent = `Saved: ${store} target for ${monthLabel(month)} is now ${fmtL(j.target_gmv)} (in the sheet at ${j.updated_at}).`;
+    await load();
+  } catch (err) {
+    msg.className = "msg bad"; msg.textContent = "Could not save: " + err.message;
+  } finally { $("tSave").disabled = false; }
+});
+
+$("storeSel").addEventListener("change", render);
+$("refresh").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
