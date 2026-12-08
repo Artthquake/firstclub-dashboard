@@ -10,6 +10,44 @@
 
 var DATA_SHEET = 'Data';
 var TARGET_SHEET = 'Targets';
+var RAW = 'https://raw.githubusercontent.com/Artthquake/firstclub-dashboard/main/data/';
+
+/**
+ * Run this ONCE from the editor (select setupSheet, click Run).
+ * It downloads the synthetic CSVs from GitHub and fills the Data and Targets tabs.
+ */
+function setupSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone('Asia/Kolkata');
+  fill_(ss, DATA_SHEET, RAW + 'data.csv', 'A:A');
+  fill_(ss, TARGET_SHEET, RAW + 'targets.csv', 'B:B');
+  var rd = ss.getSheetByName('README') || ss.insertSheet('README');
+  rd.clear();
+  rd.getRange('A1:A3').setValues([
+    ["SYNTHETIC DATA - NOT FIRSTCLUB'S REAL DATA"],
+    ['Made-up numbers for an interview demo. Jun to Nov 2026, 5 stores, one row per day x store x category.'],
+    ['Targets tab is written by the dashboard (Set a target -> Save to sheet).']
+  ]);
+  rd.getRange('A1').setFontWeight('bold').setFontColor('#b00020');
+  var blank = ss.getSheetByName('Sheet1');
+  if (blank && ss.getSheets().length > 1) ss.deleteSheet(blank);
+  ss.rename('SYNTHETIC quick commerce data (demo)');
+}
+
+function fill_(ss, name, url, textCol) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  sh.clear();
+  var rows = Utilities.parseCsv(UrlFetchApp.fetch(url).getContentText());
+  // keep dates / months as plain text so time zones can't shift them
+  sh.getRange(textCol).setNumberFormat('@');
+  var out = rows.map(function (r, i) {
+    if (i === 0) return r;
+    return r.map(function (v) { return v !== '' && !isNaN(Number(v)) ? Number(v) : v; });
+  });
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold').setBackground('#eeeeee');
+  sh.setFrozenRows(1);
+}
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
