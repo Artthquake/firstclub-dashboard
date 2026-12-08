@@ -3,314 +3,589 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quick-commerce Revenue &amp; Ops Dashboard (synthetic demo)</title>
+<title>RevOps Console · FirstClub (prototype, synthetic data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
-  // Paste the Apps Script web app link here (ends in /exec).
-  // Leave it empty to run on the saved snapshot.json instead.
+  // Apps Script web app link (Google Sheet). Leave empty to use snapshot.json.
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzNfbdMxu6D8da6esrmkwohcIRFH5ldzf88eVo0sFrENv7hAgKFZvUbSPnbJ7DMNgw6/exec";
 </script>
 <script src="vendor/chart.umd.js"></script>
 <style>
-  :root {
-    color-scheme: light;
-    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-    --s1: #257de0; --s2: #f47230;
-    --good: #006c10; --critical: #dc3c3d; --warning-ink: #8a5a00;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .banner { background: #fff4e5; border-bottom: 1px solid #f2d3a6; color: #6b4200;
-            padding: 8px 20px; font-size: 13px; }
-  .banner b { color: #8a2c00; }
-  header { padding: 18px 20px 6px; display: flex; flex-wrap: wrap; gap: 12px;
-           align-items: flex-end; justify-content: space-between; }
-  h1 { font-size: 20px; margin: 0; }
-  .sub { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
-  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  select, input, button { font: inherit; padding: 6px 10px; border-radius: 8px;
-                          border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
-  button { cursor: pointer; }
-  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-  button:disabled { opacity: .5; cursor: default; }
-  .source { font-size: 12px; color: var(--ink-2); }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-  main { padding: 10px 20px 40px; display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
-  main > *, .two > * { min-width: 0; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-  .card h2 { font-size: 14px; margin: 0 0 2px; }
-  .card .hint { font-size: 12px; color: var(--ink-2); margin: 0 0 10px; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .kpi .label { font-size: 12px; color: var(--ink-2); }
-  .kpi .value { font-size: 22px; font-weight: 600; margin-top: 2px; }
-  .kpi .delta { font-size: 12px; margin-top: 2px; color: var(--ink-2); }
-  .delta.good { color: var(--good); } .delta.bad { color: var(--critical); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
-  .chartbox { position: relative; height: 240px; }
-  .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .alerts li { border: 1px solid #f3c4c4; background: #fdf2f2; border-radius: 10px; padding: 10px 12px; }
-  .alerts li.ok { border-color: #cfe8d2; background: #f2faf3; }
-  .alerts .t { font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
-  .bar { display: inline-block; width: 70px; height: 6px; background: var(--grid); border-radius: 3px;
-         vertical-align: middle; margin-left: 6px; overflow: hidden; }
-  .bar > span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
-  .status { font-size: 12px; font-weight: 600; }
-  .status.bad { color: var(--critical); } .status.ok { color: var(--good); }
-  .tablewrap { overflow-x: auto; }
-  form.target { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-  .msg { font-size: 13px; }
-  .msg.good { color: var(--good); } .msg.bad { color: var(--critical); }
-  footer { color: var(--ink-2); font-size: 12px; padding: 0 20px 30px; }
+:root{
+  color-scheme: light;
+  --green:#044123; --green-2:#0b5d35; --green-3:#2f7a52; --mint:#d5eddb; --mint-2:#eaf6ee;
+  --cream:#fcf7ed; --cream-2:#faf2e6; --sand:#fbeedb; --surface:#ffffff;
+  --ink:#1a1a1a; --ink-2:#5f5f5f; --ink-3:#8a8a8a;
+  --line:rgba(4,65,35,.10); --grid:#efe8db; --axis:#d6cdbd;
+  --amber:#c9741e; --critical:#b83a26; --critical-bg:#fbebe7; --good:#1e7b3c; --warn:#9a6511;
+  --radius:14px;
+  --sans:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif:"Fraunces", Georgia, serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.5 var(--sans)}
+a{color:inherit}
+.banner{background:var(--green);color:#f4efe4;font-size:12.5px;padding:7px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{color:#fff;letter-spacing:.04em}
+.banner .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:1px 9px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 32px)}
+.side{background:var(--cream-2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:calc(100vh - 32px);display:flex;flex-direction:column}
+.brand{padding:4px 10px 18px}
+.brand .name{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--green);letter-spacing:-.01em}
+.brand .tag{font-size:11.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.09em;margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--ink-2);font-weight:500}
+.nav a:hover{background:var(--sand);color:var(--ink)}
+.nav a.active{background:var(--green);color:#fff}
+.nav a.active svg{stroke:#fff}
+.nav svg{width:17px;height:17px;stroke:var(--ink-2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav .count{margin-left:auto;background:var(--critical);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;line-height:18px}
+.nav .sec{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.09em;padding:14px 10px 4px}
+.side .foot{margin-top:auto;font-size:11.5px;color:var(--ink-3);padding:10px;line-height:1.45;border-top:1px solid var(--line)}
+.main{min-width:0}
+.top{display:flex;gap:14px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:22px 26px 10px}
+.top h1{font-family:var(--serif);font-weight:600;font-size:26px;margin:0;color:var(--green);letter-spacing:-.01em}
+.top .sub{color:var(--ink-2);font-size:13px;margin-top:2px}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input,button{font:inherit;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--green);border-color:var(--green);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:default}
+.sync{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#b9b1a2;display:inline-block}
+.dot.live{background:#22a050;box-shadow:0 0 0 3px rgba(34,160,80,.18)}
+.view{padding:6px 26px 40px;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.card h2{font-size:14.5px;margin:0;font-weight:700}
+.card .hint{font-size:12.5px;color:var(--ink-2);margin:2px 0 12px}
+.card .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media (max-width:1100px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+.kpi .l{font-size:12px;color:var(--ink-2);font-weight:500}
+.kpi .v{font-size:23px;font-weight:700;margin-top:3px;letter-spacing:-.01em}
+.kpi .d{font-size:12px;margin-top:2px;color:var(--ink-2)}
+.good{color:var(--good)} .bad{color:var(--critical)}
+.chartbox{position:relative;height:250px}
+.chartbox.sm{height:210px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11.5px;color:var(--ink-2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--cream)}
+tbody tr.sel{background:var(--mint-2)}
+.bar{display:inline-block;width:76px;height:6px;background:var(--grid);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--green-3);border-radius:3px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px}
+.tag.ok{background:var(--mint);color:var(--green)}
+.tag.bad{background:var(--critical-bg);color:var(--critical)}
+.alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.alerts li{border:1px solid #f0cfc7;background:var(--critical-bg);border-radius:12px;padding:10px 13px}
+.alerts li.ok{border-color:#c7e3cf;background:var(--mint-2)}
+.alerts .t{font-weight:700}
+.alerts .s{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.heat{border-collapse:separate;border-spacing:3px}
+.heat td{padding:6px 8px;font-size:12.5px;text-align:center;border:0;border-radius:6px}
+.heat td:first-child{text-align:left;font-weight:600;background:#fff!important}
+.heat th{text-align:center;font-size:11px;border:0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2);align-items:center;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{font-size:13px}
+.report{font-size:14px;line-height:1.6;max-width:820px}
+.report h3{font-family:var(--serif);color:var(--green);font-size:18px;margin:18px 0 6px}
+.report ul{margin:4px 0;padding-left:20px}
+.report .lede{font-size:15px;background:var(--cream);border-left:3px solid var(--green);padding:10px 14px;border-radius:0 10px 10px 0}
+.muted{color:var(--ink-2)}
+.small{font-size:12.5px}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:2px 6px 8px}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px}
+  .nav a{white-space:nowrap;padding:7px 10px}
+  .nav .sec,.side .foot{display:none}
+  .top{padding:16px 14px 6px}
+  .view{padding:6px 14px 30px}
+}
 </style>
 </head>
 <body>
-<div class="banner"><b>SYNTHETIC DATA.</b> Made-up numbers for an interview demo. Not FirstClub's real data.</div>
-
-<header>
-  <div>
-    <h1>Revenue &amp; Ops Dashboard</h1>
-    <div class="sub" id="period">Loading…</div>
-  </div>
-  <div class="controls">
-    <label for="storeSel" class="sub">Store</label>
-    <select id="storeSel"><option value="ALL">All stores</option></select>
-    <button id="refresh">Refresh</button>
-    <span class="source" id="source"></span>
-  </div>
-</header>
-
-<main>
-  <section class="kpis" id="kpis"></section>
-
-  <section class="two">
-    <div class="card">
-      <h2>GMV by month</h2>
-      <p class="hint">Gross order value, ₹ crore</p>
-      <div class="chartbox"><canvas id="gmvChart"></canvas></div>
+<div class="banner"><b>SYNTHETIC DATA</b><span>Prototype built for an interview. Made-up numbers, not FirstClub's real data.</span><span class="pill">Built by Artth Shenoi</span></div>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="name">FirstClub</div><div class="tag">RevOps Console</div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">Google Sheet → Apps Script → this console.<br>Code on GitHub · hosted on Cloudflare Pages.</div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div><h1 id="title">Overview</h1><div class="sub" id="subtitle"></div></div>
+      <div class="filters">
+        <select id="fCity" aria-label="City"><option value="ALL">All cities</option></select>
+        <select id="fMonth" aria-label="Month"></select>
+        <button class="ghost" id="refresh" title="Reload from Google Sheet">↻ Refresh</button>
+        <span class="sync" id="sync"><span class="dot"></span>Loading…</span>
+      </div>
     </div>
-    <div class="card">
-      <h2>Cancellation rate by week</h2>
-      <p class="hint">HSR Layout vs the other stores combined</p>
-      <div class="chartbox"><canvas id="cancelChart"></canvas></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Alerts (last 7 days)</h2>
-    <p class="hint">Rule: flag a store if cancellations are above 5% or average delivery is above 30 minutes.</p>
-    <ul class="alerts" id="alerts"></ul>
-  </section>
-
-  <section class="card">
-    <h2 id="storeTitle">Stores this month</h2>
-    <p class="hint">Actual GMV vs target. Targets are saved to the Google Sheet.</p>
-    <div class="tablewrap"><table id="storeTable"></table></div>
-    <form class="target" id="targetForm">
-      <strong>Set a target:</strong>
-      <select id="tStore"></select>
-      <input id="tValue" type="number" min="0" step="0.1" placeholder="Target in ₹ lakh, e.g. 330" required>
-      <button class="primary" type="submit" id="tSave">Save to sheet</button>
-      <span class="msg" id="tMsg"></span>
-    </form>
-  </section>
-</main>
-
-<footer>Data flow: Google Sheet → Apps Script link → this page (code on GitHub, hosted on Cloudflare Pages).</footer>
+    <div class="view" id="view"><div class="card">Loading data…</div></div>
+  </div>
+</div>
 
 <script>
+/* ---------------- setup ---------------- */
 const API = new URLSearchParams(location.search).get("api") || SCRIPT_URL;
-let DATA = null;           // { columns, rows, targets }
-let charts = {};
-
 const $ = id => document.getElementById(id);
-const fmtInt = n => Math.round(n).toLocaleString("en-IN");
-const fmtCr = n => "₹" + (n / 1e7).toFixed(2) + " Cr";
-const fmtL = n => "₹" + (n / 1e5).toFixed(1) + " L";
-const pct = (a, b) => b ? (a / b * 100) : 0;
-const monthLabel = m => new Date(m + "-01T00:00:00").toLocaleString("en-IN", { month: "short", year: "numeric" });
+const C = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let DATA = null, charts = [];
+const S = { page: "overview", city: "ALL", month: null, store: null, week: null, rules: loadRules() };
 
-async function load() {
-  $("source").textContent = "Loading…";
-  try {
-    if (!API) throw new Error("no link");
-    const res = await fetch(API + "?action=data", { redirect: "follow" });
-    const j = await res.json();
-    if (j.error) throw new Error(j.error);
-    DATA = j;
-    $("source").innerHTML = '<span class="dot" style="background:#0aac23"></span>Live from Google Sheet';
-  } catch (e) {
-    const res = await fetch("snapshot.json");
-    DATA = await res.json();
-    $("source").innerHTML = '<span class="dot" style="background:#c2c2c2"></span>Saved snapshot' +
-      (API ? " (sheet unreachable)" : "");
-  }
-  // turn rows into objects
-  const c = DATA.columns;
-  DATA.objs = DATA.rows.map(r => Object.fromEntries(c.map((k, i) => [k, r[i]])));
-  const stores = [...new Set(DATA.objs.map(o => o.store))];
-  const cur = $("storeSel").value;
-  $("storeSel").innerHTML = '<option value="ALL">All stores</option>' + stores.map(s => `<option>${s}</option>`).join("");
-  $("storeSel").value = stores.includes(cur) ? cur : "ALL";
-  $("tStore").innerHTML = stores.map(s => `<option>${s}</option>`).join("");
-  render();
+const ICON = {
+  overview:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/>',
+  clubhouses:'<path d="M3 10l9-6 9 6v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  categories:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .8 3.2 2.6 3.6 5.2"/>',
+  ops:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+  targets:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  report:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'
+};
+const PAGES = [
+  ["overview","Overview","Business at a glance"],
+  ["clubhouses","ClubHouses","Performance by ClubHouse"],
+  ["categories","Categories","What sells, and what's growing"],
+  ["customers","Customers","New vs repeat ordering"],
+  ["ops","Ops health","Cancellations, delivery time and alert rules"],
+  ["targets","Targets","Monthly GMV targets, saved to the Google Sheet"],
+  ["report","Weekly report","Auto-written weekly business review"]
+];
+
+/* ---------------- formatting ---------------- */
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const cr = n => "₹" + (n/1e7).toFixed(2) + " Cr";
+const lakh = n => "₹" + (n/1e5).toFixed(1) + " L";
+const money = n => Math.abs(n) >= 1e7 ? cr(n) : lakh(n);
+const num = n => Math.round(n).toLocaleString("en-IN");
+const pct = (a,b) => b ? a/b*100 : 0;
+const ml = m => new Date(m+"-01T00:00:00").toLocaleString("en-IN",{month:"short",year:"numeric"});
+const mlong = m => new Date(m+"-01T00:00:00").toLocaleString("en-IN",{month:"long",year:"numeric"});
+const dshort = d => new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+const weekKey = d => { const x=new Date(d+"T00:00:00"); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); };
+const addDays = (d,n) => { const x=new Date(d+"T00:00:00"); x.setDate(x.getDate()+n); return iso(x); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function delta(cur, prev, { upGood = true, mode = "pct", unit = "" } = {}) {
+  const d = mode === "pct" ? (prev ? (cur-prev)/prev*100 : 0) : cur - prev;
+  if (Math.abs(d) < 0.05) return `<span class="muted">– flat</span>`;
+  const cls = (d > 0) === upGood ? "good" : "bad";
+  const u = mode === "pct" ? "%" : unit;
+  return `<span class="${cls}">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}${u}</span>`;
 }
 
-function sum(rows) {
-  const t = { orders: 0, gmv: 0, discount: 0, cancelled: 0, newc: 0, rep: 0, delW: 0 };
-  for (const r of rows) {
-    t.orders += r.orders; t.gmv += r.gmv; t.discount += r.discount;
-    t.cancelled += r.cancelled_orders; t.newc += r.new_customers; t.rep += r.repeat_customers;
-    t.delW += r.avg_delivery_min * r.orders;
+/* ---------------- data ---------------- */
+async function load() {
+  $("sync").innerHTML = '<span class="dot"></span>Loading…';
+  let live = false;
+  try {
+    if (!API) throw new Error("no link");
+    const r = await fetch(API + "?action=data", { redirect: "follow" });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    DATA = j; live = true;
+  } catch (e) {
+    DATA = await (await fetch("snapshot.json")).json();
   }
-  t.aov = t.orders ? t.gmv / t.orders : 0;
+  const cols = DATA.columns;
+  DATA.objs = DATA.rows.map(r => Object.fromEntries(cols.map((k,i) => [k, r[i]])));
+  DATA.objs.forEach(o => {
+    ["orders","gmv","discount","cancelled_orders","avg_delivery_min","new_customers","repeat_customers"].forEach(k => o[k] = Number(o[k]));
+    o.date = String(o.date).slice(0,10); o.wk = weekKey(o.date); o.m = o.date.slice(0,7);
+  });
+  DATA.months = [...new Set(DATA.objs.map(o => o.m))].sort();
+  DATA.cities = [...new Set(DATA.objs.map(o => o.city))];
+  DATA.lastDate = DATA.objs.reduce((m,o) => o.date > m ? o.date : m, "");
+  DATA.firstDate = DATA.objs.reduce((m,o) => o.date < m ? o.date : m, "9999");
+  DATA.opened = {};
+  DATA.objs.forEach(o => { if (!DATA.opened[o.store] || o.date < DATA.opened[o.store]) DATA.opened[o.store] = o.date; });
+  const stamp = new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  $("sync").innerHTML = live ? `<span class="dot live"></span>Live · Google Sheet · synced ${stamp}` : `<span class="dot"></span>Offline snapshot${API ? " (sheet unreachable)" : ""}`;
+  $("fCity").innerHTML = '<option value="ALL">All cities</option>' + DATA.cities.map(c => `<option${c===S.city?" selected":""}>${c}</option>`).join("");
+  if (!S.month || !DATA.months.includes(S.month)) S.month = DATA.months[DATA.months.length-1];
+  $("fMonth").innerHTML = DATA.months.map(m => `<option value="${m}"${m===S.month?" selected":""}>${mlong(m)}</option>`).join("");
+  route();
+}
+
+const scope = () => DATA.objs.filter(o => S.city === "ALL" || o.city === S.city);
+const storesIn = rows => [...new Set(rows.map(o => o.store))];
+function agg(rows) {
+  const t = { orders:0, gmv:0, discount:0, cancelled:0, newc:0, rep:0, delW:0 };
+  for (const r of rows) { t.orders+=r.orders; t.gmv+=r.gmv; t.discount+=r.discount; t.cancelled+=r.cancelled_orders; t.newc+=r.new_customers; t.rep+=r.repeat_customers; t.delW+=r.avg_delivery_min*r.orders; }
+  t.aov = t.orders ? t.gmv/t.orders : 0;
   t.cancelPct = pct(t.cancelled, t.orders);
   t.discPct = pct(t.discount, t.gmv);
   t.repeatPct = pct(t.rep, t.newc + t.rep);
-  t.delivery = t.orders ? t.delW / t.orders : 0;
+  t.delivery = t.orders ? t.delW/t.orders : 0;
+  t.netRev = t.gmv - t.discount;
   return t;
 }
+function groupBy(rows, f) { const m = new Map(); for (const r of rows) { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; }
+const prevMonth = (m, rows) => { const i = DATA.months.indexOf(m); const p = i > 0 ? DATA.months[i-1] : null; return p && (!rows || rows.some(o => o.m === p)) ? p : null; };
+const emptyMonth = rows => rows.some(o => o.m === S.month) ? false : ($("view").innerHTML = `<div class="card"><h2>No data for ${S.city === "ALL" ? "this selection" : S.city} in ${mlong(S.month)}</h2><p class="hint" style="margin:4px 0 0">No ClubHouse was live here yet. Pick a later month.</p></div>`, true);
+const fullWeeks = () => [...new Set(DATA.objs.map(o => o.wk))].sort().filter(w => w >= DATA.firstDate && addDays(w,6) <= DATA.lastDate);
+function lastNDays(rows, n, end = DATA.lastDate) { const s = addDays(end, -(n-1)); return rows.filter(o => o.date >= s && o.date <= end); }
+const targetFor = (store, month) => (DATA.targets || []).find(t => t.store === store && t.month === month);
 
-function render() {
-  const sel = $("storeSel").value;
-  const rows = DATA.objs.filter(o => sel === "ALL" || o.store === sel);
-  const months = [...new Set(DATA.objs.map(o => o.date.slice(0, 7)))].sort();
-  const last = months[months.length - 1], prev = months[months.length - 2];
-  const byMonth = m => rows.filter(o => o.date.startsWith(m));
-  const L = sum(byMonth(last)), P = sum(byMonth(prev));
-
-  $("period").textContent = `${monthLabel(months[0])} to ${monthLabel(last)} · ` +
-    (sel === "ALL" ? "all stores" : sel) + ` · KPIs compare ${monthLabel(last)} with ${monthLabel(prev)}`;
-
-  // KPI tiles: [label, value, change, higherIsGood, unit]
-  const ch = (a, b) => b ? (a - b) / b * 100 : 0;
-  const kpis = [
-    ["GMV", fmtCr(L.gmv), ch(L.gmv, P.gmv), true, "%"],
-    ["Orders", fmtInt(L.orders), ch(L.orders, P.orders), true, "%"],
-    ["Avg order value", "₹" + fmtInt(L.aov), ch(L.aov, P.aov), true, "%"],
-    ["Repeat customers", L.repeatPct.toFixed(1) + "%", L.repeatPct - P.repeatPct, true, " pts"],
-    ["Cancellation rate", L.cancelPct.toFixed(1) + "%", L.cancelPct - P.cancelPct, false, " pts"],
-    ["Avg delivery time", L.delivery.toFixed(1) + " min", L.delivery - P.delivery, false, " min"],
-    ["Discount % of GMV", L.discPct.toFixed(1) + "%", L.discPct - P.discPct, false, " pts"],
-  ];
-  $("kpis").innerHTML = kpis.map(([label, val, d, upGood, unit]) => {
-    const good = Math.abs(d) < 0.05 ? "" : ((d > 0) === upGood ? "good" : "bad");
-    const arrow = d > 0 ? "▲" : d < 0 ? "▼" : "";
-    return `<div class="kpi"><div class="label">${label}</div><div class="value">${val}</div>
-      <div class="delta ${good}">${arrow} ${Math.abs(d).toFixed(1)}${unit} vs last month</div></div>`;
-  }).join("");
-
-  // Monthly GMV chart
-  const gmvByM = months.map(m => sum(byMonth(m)).gmv / 1e7);
-  drawChart("gmvChart", {
-    type: "bar",
-    data: { labels: months.map(monthLabel),
-      datasets: [{ label: "GMV (₹ Cr)", data: gmvByM, backgroundColor: getVar("--s1"),
-        borderRadius: 4, borderSkipped: "start", maxBarThickness: 36 }] },
-    options: baseOpts(v => "₹" + v.toFixed(1) + " Cr", false)
-  });
-
-  // Weekly cancellation: HSR vs others (always uses all stores)
-  const weekKey = d => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
-  const weeks = [...new Set(DATA.objs.map(o => weekKey(o.date)))].sort();
-  const wk = (filter) => weeks.map(w => sum(DATA.objs.filter(o => weekKey(o.date) === w && filter(o))).cancelPct);
-  drawChart("cancelChart", {
-    type: "line",
-    data: { labels: weeks.map(w => new Date(w + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })),
-      datasets: [
-        { label: "HSR Layout", data: wk(o => o.store === "HSR Layout"), borderColor: getVar("--s2"), backgroundColor: getVar("--s2"), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 },
-        { label: "Other stores", data: wk(o => o.store !== "HSR Layout"), borderColor: getVar("--s1"), backgroundColor: getVar("--s1"), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .25 },
-      ] },
-    options: baseOpts(v => v.toFixed(1) + "%", true)
-  });
-
-  // Alerts: last 7 days per store
-  const lastDate = DATA.objs.reduce((m, o) => o.date > m ? o.date : m, "");
-  const cut = new Date(lastDate + "T00:00:00"); cut.setDate(cut.getDate() - 6);
-  const cutS = cut.toISOString().slice(0, 10);
-  const stores = [...new Set(DATA.objs.map(o => o.store))];
-  const flagged = [];
-  for (const s of stores) {
-    const t = sum(DATA.objs.filter(o => o.store === s && o.date >= cutS));
-    const why = [];
-    if (t.cancelPct > 5) why.push(`cancellations ${t.cancelPct.toFixed(1)}% (limit 5%)`);
-    if (t.delivery > 30) why.push(`delivery ${t.delivery.toFixed(1)} min (limit 30)`);
-    if (why.length) flagged.push({ s, why, lost: t.cancelled * t.aov });
+function checkRules(rows) {
+  const out = [];
+  for (const [s, rs] of groupBy(rows, o => o.store)) {
+    const t = agg(rs), why = [];
+    if (t.cancelPct > S.rules.cancel) why.push(`cancellations ${t.cancelPct.toFixed(1)}% (limit ${S.rules.cancel}%)`);
+    if (t.delivery > S.rules.delivery) why.push(`avg delivery ${t.delivery.toFixed(1)} min (limit ${S.rules.delivery})`);
+    if (why.length) out.push({ store: s, why, t, lost: t.cancelled * t.aov });
   }
-  $("alerts").innerHTML = flagged.length
-    ? flagged.map(f => `<li><span class="t">⚠ ${f.s}</span>: ${f.why.join(", ")}. About ${fmtL(f.lost)} of orders cancelled this week.</li>`).join("")
-    : `<li class="ok">✓ All stores within limits this week.</li>`;
+  return out.sort((a,b) => b.lost - a.lost);
+}
+function loadRules() { try { return Object.assign({ cancel: 5, delivery: 30 }, JSON.parse(localStorage.getItem("fc_rules") || "{}")); } catch (e) { return { cancel: 5, delivery: 30 }; } }
+function saveRules() { try { localStorage.setItem("fc_rules", JSON.stringify(S.rules)); } catch (e) {} }
 
-  // Store table for the latest month
-  $("storeTitle").textContent = `Stores in ${monthLabel(last)}`;
-  const tmap = {};
-  for (const t of DATA.targets || []) tmap[t.store + "|" + t.month] = t;
-  const flaggedSet = new Set(flagged.map(f => f.s));
-  const head = `<tr><th>Store</th><th>City</th><th>GMV</th><th>Target</th><th>% of target</th><th>Orders</th><th>Cancel %</th><th>Delivery</th><th>Status</th></tr>`;
-  const body = stores.map(s => {
-    const r = DATA.objs.filter(o => o.store === s && o.date.startsWith(last));
-    const t = sum(r), tg = tmap[s + "|" + last];
-    const p = tg && tg.target_gmv ? pct(t.gmv, tg.target_gmv) : null;
-    const bad = flaggedSet.has(s);
-    return `<tr><td>${s}</td><td>${r[0] ? r[0].city : ""}</td><td>${fmtL(t.gmv)}</td>
-      <td>${tg ? fmtL(tg.target_gmv) : "–"}</td>
-      <td>${p === null ? "–" : p.toFixed(0) + "%"}<span class="bar"><span style="width:${Math.min(100, p || 0)}%"></span></span></td>
-      <td>${fmtInt(t.orders)}</td><td>${t.cancelPct.toFixed(1)}%</td><td>${t.delivery.toFixed(1)} min</td>
-      <td class="status ${bad ? "bad" : "ok"}">${bad ? "⚠ Check" : "✓ OK"}</td></tr>`;
-  }).join("");
-  $("storeTable").innerHTML = head + body;
-  DATA.lastMonth = last;
+/* ---------------- visual helpers ---------------- */
+function spark(vals, { w = 96, h = 26, color = C("--green-3") } = {}) {
+  if (vals.length < 2) return "";
+  const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v,i) => [(i/(vals.length-1)*(w-6)+3), (h-4-(v-mn)/r*(h-8))]);
+  const last = pts[pts.length-1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="vertical-align:middle"><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.6" fill="${color}"/></svg>`;
+}
+function heatColor(t) {
+  const a = [251,243,230], b = [180,68,31];
+  t = Math.max(0, Math.min(1, t));
+  return `rgb(${a.map((v,i) => Math.round(v + (b[i]-v)*t)).join(",")})`;
+}
+const kpi = (l, v, d = "", hint = "") => `<div class="kpi"${hint ? ` title="${esc(hint)}"` : ""}><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+const statusTag = bad => bad ? `<span class="tag bad">⚠ Check</span>` : `<span class="tag ok">✓ OK</span>`;
+
+function chart(id, cfg) { const el = $(id); if (!el) return null; const c = new Chart(el, cfg); charts.push(c); return c; }
+const FONT = { family: "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif", size: 11 };
+function opts(fmt, { legend = false, yMin, horizontal = false } = {}) {
+  const valueAxis = { beginAtZero: yMin === undefined, min: yMin, grid: { color: C("--grid") }, ticks: { color: C("--ink-2"), callback: fmt, font: FONT }, border: { display: false } };
+  const catAxis = { grid: { display: false }, ticks: { color: C("--ink-2"), maxRotation: 0, autoSkip: true, maxTicksLimit: 9, font: FONT }, border: { color: C("--axis") } };
+  return {
+    responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? "y" : "x",
+    interaction: { mode: "index", intersect: false, axis: horizontal ? "y" : "x" },
+    plugins: {
+      legend: { display: legend, position: "top", align: "start", labels: { boxWidth: 10, boxHeight: 10, color: C("--ink-2"), font: FONT } },
+      tooltip: { backgroundColor: "#1a1a1a", padding: 10, titleFont: FONT, bodyFont: FONT, callbacks: { label: c => ` ${c.dataset.label}: ${fmt(horizontal ? c.parsed.x : c.parsed.y)}` } }
+    },
+    scales: horizontal ? { x: valueAxis, y: { ...catAxis, ticks: { ...catAxis.ticks, autoSkip: false } } } : { x: catAxis, y: valueAxis }
+  };
+}
+const barDS = (label, data, color = C("--green")) => ({ label, data, backgroundColor: color, borderRadius: 4, borderSkipped: "start", maxBarThickness: 30 });
+const lineDS = (label, data, color = C("--green"), fill = false) => ({ label, data, borderColor: color, backgroundColor: fill ? "rgba(4,65,35,.08)" : color, fill, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: .28 });
+
+/* ---------------- router ---------------- */
+function route() {
+  if (!DATA) return;
+  const p = (location.hash.replace("#/","") || "overview").split("/")[0];
+  S.page = PAGES.some(x => x[0] === p) ? p : "overview";
+  const alertsNow = checkRules(lastNDays(scope(), 7)).length;
+  $("nav").innerHTML = PAGES.map(([k, name], i) =>
+    (i === 1 ? '<div class="sec">Analyse</div>' : i === 4 ? '<div class="sec">Act</div>' : "") +
+    `<a href="#/${k}" class="${k===S.page?"active":""}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${name}${k==="ops" && alertsNow ? `<span class="count">${alertsNow}</span>` : ""}</a>`).join("");
+  const pg = PAGES.find(x => x[0] === S.page);
+  $("title").textContent = pg[1];
+  const usesMonth = ["overview","clubhouses","categories","customers","targets"].includes(S.page);
+  $("fMonth").style.display = usesMonth ? "" : "none";
+  $("subtitle").textContent = pg[2] + " · " + (S.city === "ALL" ? "all cities" : S.city) + (usesMonth ? " · " + mlong(S.month) : "");
+  charts.forEach(c => c.destroy()); charts = [];
+  ({ overview, clubhouses, categories, customers, ops, targets, report })[S.page]();
+  document.title = `${pg[1]} · RevOps Console · FirstClub (prototype)`;
 }
 
-function getVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+/* ---------------- pages ---------------- */
+function overview() {
+  const all = scope(), pm = prevMonth(S.month, all);
+  if (emptyMonth(all)) return;
+  const L = agg(all.filter(o => o.m === S.month)), P = agg(all.filter(o => o.m === pm));
+  const stores = storesIn(all);
+  const tSum = stores.reduce((s, st) => s + ((targetFor(st, S.month) || {}).target_gmv || 0), 0);
+  const weeks = fullWeeks(), byW = groupBy(all, o => o.wk);
+  const alerts = checkRules(lastNDays(all, 7));
+  const mRows = all.filter(o => o.m === S.month);
+  const byStore = [...groupBy(mRows, o => o.store)].map(([s, rs]) => [s, agg(rs)]).sort((a,b) => b[1].gmv - a[1].gmv);
+  const cats = [...groupBy(mRows, o => o.category)].map(([c, rs]) => { const p = agg(all.filter(o => o.m === pm && o.category === c)); const t = agg(rs); return [c, t, p.gmv ? (t.gmv-p.gmv)/p.gmv*100 : 0]; }).sort((a,b) => b[2]-a[2]);
+  const vs = pm ? ` vs ${ml(pm)}` : "";
+  $("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("GMV", cr(L.gmv), pm ? delta(L.gmv, P.gmv) + vs : "")}
+    ${kpi("Orders", num(L.orders), pm ? delta(L.orders, P.orders) + vs : "")}
+    ${kpi("Avg order value", inr(L.aov), pm ? delta(L.aov, P.aov) + vs : "")}
+    ${kpi("Net revenue", cr(L.netRev), pm ? delta(L.netRev, P.netRev) + vs : "", "GMV minus discounts")}
+    ${kpi("Repeat share", L.repeatPct.toFixed(1) + "%", pm ? delta(L.repeatPct, P.repeatPct, { mode: "pts", unit: " pts" }) : "", "Share of orders from returning customers")}
+    ${kpi("Cancellation rate", L.cancelPct.toFixed(1) + "%", pm ? delta(L.cancelPct, P.cancelPct, { upGood: false, mode: "pts", unit: " pts" }) : "")}
+    ${kpi("Avg delivery", L.delivery.toFixed(1) + " min", pm ? delta(L.delivery, P.delivery, { upGood: false, mode: "pts", unit: " min" }) : "")}
+    ${kpi("GMV vs target", tSum ? pct(L.gmv, tSum).toFixed(0) + "%" : "–", tSum ? `of ${cr(tSum)} target` : `<a href="#/targets">set targets →</a>`)}
+  </div>
+  <div class="grid g3">
+    <div class="card"><h2>Weekly GMV</h2><p class="hint">Every full week, ₹ crore</p><div class="chartbox"><canvas id="c1"></canvas></div></div>
+    <div class="card"><div class="head"><div><h2>Needs attention</h2><p class="hint">Alert rules on the last 7 days</p></div><a class="small" href="#/ops">Rules →</a></div>
+      <ul class="alerts">${alerts.length ? alerts.map(a => `<li><div class="t">⚠ ${a.store}</div><div class="s">${a.why.join(" · ")}<br>~${lakh(a.lost)} of orders cancelled this week</div></li>`).join("") : `<li class="ok"><div class="t">✓ All ClubHouses within limits</div></li>`}</ul>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="head"><div><h2>ClubHouse leaderboard</h2><p class="hint">GMV in ${mlong(S.month)}, ₹ lakh</p></div><a class="small" href="#/clubhouses">Details →</a></div><div class="chartbox sm"><canvas id="c2"></canvas></div></div>
+    <div class="card"><div class="head"><div><h2>Category movers</h2><p class="hint">GMV change${vs}</p></div><a class="small" href="#/categories">Details →</a></div>
+      <div class="tw"><table><thead><tr><th>Category</th><th>GMV</th><th>Change</th><th>Share</th></tr></thead><tbody>
+      ${cats.map(([c,t,g]) => `<tr><td>${c}</td><td>${money(t.gmv)}</td><td>${pm ? `<span class="${g>=0?"good":"bad"}">${g>=0?"▲":"▼"} ${Math.abs(g).toFixed(1)}%</span>` : "–"}</td><td>${pct(t.gmv, L.gmv).toFixed(1)}%</td></tr>`).join("")}
+      </tbody></table></div></div>
+  </div>`;
+  chart("c1", { type: "line", data: { labels: weeks.map(dshort), datasets: [lineDS("GMV", weeks.map(w => agg(byW.get(w) || []).gmv/1e7), C("--green"), true)] }, options: opts(v => "₹" + v.toFixed(1) + " Cr") });
+  chart("c2", { type: "bar", data: { labels: byStore.map(x => x[0]), datasets: [barDS("GMV", byStore.map(x => x[1].gmv/1e5))] }, options: opts(v => "₹" + Math.round(v) + " L", { horizontal: true }) });
+}
 
-function baseOpts(fmt, legend) {
-  return {
-    responsive: true, maintainAspectRatio: false,
-    interaction: { mode: "index", intersect: false },
-    plugins: {
-      legend: { display: legend, position: "top", align: "start", labels: { boxWidth: 10, boxHeight: 10, color: getVar("--ink-2") } },
-      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.parsed.y)}` } }
-    },
-    scales: {
-      x: { grid: { display: false }, ticks: { color: getVar("--ink-2"), maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, border: { color: getVar("--axis") } },
-      y: { beginAtZero: true, grid: { color: getVar("--grid") }, ticks: { color: getVar("--ink-2"), callback: fmt }, border: { display: false } }
-    }
+function clubhouses() {
+  const all = scope(), pm = prevMonth(S.month, all), weeks = fullWeeks();
+  if (emptyMonth(all)) return;
+  const flagged = new Set(checkRules(lastNDays(all, 7)).map(a => a.store));
+  const stores = storesIn(all);
+  if (!S.store || !stores.includes(S.store)) S.store = stores[0];
+  const rows = stores.map(s => {
+    const rs = all.filter(o => o.store === s);
+    const t = agg(rs.filter(o => o.m === S.month)), p = agg(rs.filter(o => o.m === pm));
+    const byW = groupBy(rs, o => o.wk);
+    return { s, city: rs[0].city, t, p, spark: weeks.filter(w => byW.has(w)).map(w => agg(byW.get(w)).gmv), bad: flagged.has(s) };
+  }).sort((a,b) => b.t.gmv - a.t.gmv);
+  $("view").innerHTML = `
+  <div class="card"><h2>All ClubHouses</h2><p class="hint">${mlong(S.month)}. Click a row to open that ClubHouse below. Status uses the alert rules on the last 7 days.</p>
+  <div class="tw"><table><thead><tr><th>ClubHouse</th><th>City</th><th>Live since</th><th>GMV</th><th>vs last month</th><th>Orders</th><th>AOV</th><th>Repeat</th><th>Cancel</th><th>Delivery</th><th>Weekly GMV</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(r => `<tr class="click ${r.s===S.store?"sel":""}" data-s="${esc(r.s)}"><td><b>${r.s}</b></td><td>${r.city}</td><td>${dshort(DATA.opened[r.s])}</td><td>${r.t.orders ? money(r.t.gmv) : "–"}</td><td>${r.p.gmv ? delta(r.t.gmv, r.p.gmv) : '<span class="muted">new</span>'}</td><td>${num(r.t.orders)}</td><td>${inr(r.t.aov)}</td><td>${r.t.repeatPct.toFixed(1)}%</td><td class="${r.t.cancelPct > S.rules.cancel ? "bad" : ""}">${r.t.cancelPct.toFixed(1)}%</td><td class="${r.t.delivery > S.rules.delivery ? "bad" : ""}">${r.t.delivery.toFixed(1)} min</td><td>${spark(r.spark)}</td><td>${statusTag(r.bad)}</td></tr>`).join("")}
+  </tbody></table></div></div>
+  <div id="detail"></div>`;
+  document.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { S.store = tr.dataset.s; charts.forEach(c => c.destroy()); charts = []; clubhouses(); $("detail").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  const rs = all.filter(o => o.store === S.store), byW = groupBy(rs, o => o.wk);
+  const ws = weeks.filter(w => byW.has(w));
+  const t = agg(rs.filter(o => o.m === S.month)), p = agg(rs.filter(o => o.m === pm));
+  const tg = targetFor(S.store, S.month);
+  const cats = [...groupBy(rs.filter(o => o.m === S.month), o => o.category)].map(([c, r]) => [c, agg(r)]).sort((a,b) => b[1].gmv - a[1].gmv);
+  $("detail").innerHTML = `
+  <div class="card" style="background:var(--cream-2)"><div class="head"><div><h2 style="font-family:var(--serif);font-size:21px;color:var(--green)">${S.store}</h2><p class="hint">${rs[0].city} · live since ${dshort(DATA.opened[S.store])} · ${mlong(S.month)}</p></div>${statusTag(flagged.has(S.store))}</div>
+    <div class="kpis">
+      ${kpi("GMV", t.orders ? money(t.gmv) : "–", p.gmv ? delta(t.gmv, p.gmv) : "")}
+      ${kpi("Target", tg ? money(tg.target_gmv) : "–", tg ? pct(t.gmv, tg.target_gmv).toFixed(0) + "% achieved" : `<a href="#/targets">set one →</a>`)}
+      ${kpi("Orders", num(t.orders), p.orders ? delta(t.orders, p.orders) : "")}
+      ${kpi("AOV", inr(t.aov), p.aov ? delta(t.aov, p.aov) : "")}
+      ${kpi("Cancellation", t.cancelPct.toFixed(1) + "%", p.orders ? delta(t.cancelPct, p.cancelPct, { upGood: false, mode: "pts", unit: " pts" }) : "")}
+      ${kpi("Avg delivery", t.delivery.toFixed(1) + " min", p.orders ? delta(t.delivery, p.delivery, { upGood: false, mode: "pts", unit: " min" }) : "")}
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h2>Weekly GMV</h2><p class="hint">₹ lakh</p><div class="chartbox sm"><canvas id="d1"></canvas></div></div>
+      <div class="card"><h2>Weekly cancellation rate</h2><p class="hint">Dashed line = alert limit (${S.rules.cancel}%)</p><div class="chartbox sm"><canvas id="d2"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>Category mix</h2><p class="hint">${mlong(S.month)}</p><div class="tw"><table><thead><tr><th>Category</th><th>GMV</th><th>Share</th><th>Orders</th><th>AOV</th><th>Discount</th></tr></thead><tbody>
+      ${cats.map(([c, x]) => `<tr><td>${c}</td><td>${money(x.gmv)}</td><td>${pct(x.gmv, t.gmv).toFixed(1)}%<span class="bar"><span style="width:${Math.min(100, pct(x.gmv, t.gmv)*3)}%"></span></span></td><td>${num(x.orders)}</td><td>${inr(x.aov)}</td><td>${x.discPct.toFixed(1)}%</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Not live in this month.</td></tr>`}
+    </tbody></table></div></div>
+  </div>`;
+  chart("d1", { type: "bar", data: { labels: ws.map(dshort), datasets: [barDS("GMV", ws.map(w => agg(byW.get(w)).gmv/1e5))] }, options: opts(v => "₹" + Math.round(v) + " L") });
+  chart("d2", { type: "line", data: { labels: ws.map(dshort), datasets: [lineDS("Cancellation", ws.map(w => agg(byW.get(w)).cancelPct), C("--amber")), Object.assign(lineDS("Limit", ws.map(() => S.rules.cancel), C("--ink-3")), { borderDash: [5,4], borderWidth: 1.5, pointHoverRadius: 0 })] }, options: opts(v => v.toFixed(1) + "%") });
+}
+
+function categories() {
+  const all = scope(), pm = prevMonth(S.month, all), weeks = fullWeeks();
+  if (emptyMonth(all)) return;
+  const cur = all.filter(o => o.m === S.month), T = agg(cur);
+  const rows = [...groupBy(cur, o => o.category)].map(([c, rs]) => {
+    const t = agg(rs), p = agg(all.filter(o => o.m === pm && o.category === c));
+    const byW = groupBy(all.filter(o => o.category === c), o => o.wk);
+    return { c, t, p, g: p.gmv ? (t.gmv-p.gmv)/p.gmv*100 : 0, spark: weeks.map(w => byW.has(w) ? agg(byW.get(w)).gmv : 0) };
+  }).sort((a,b) => b.t.gmv - a.t.gmv);
+  const top = [...rows].sort((a,b) => b.g - a.g)[0];
+  const hiAov = [...rows].sort((a,b) => b.t.aov - a.t.aov)[0];
+  const hiDisc = [...rows].sort((a,b) => b.t.discPct - a.t.discPct)[0];
+  const g = [...rows].sort((a,b) => b.g - a.g);
+  $("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Categories", rows.length, "in the curated range")}
+    ${kpi("Fastest growing", top.c, pm ? `<span class="good">▲ ${top.g.toFixed(1)}%</span> vs ${ml(pm)}` : "")}
+    ${kpi("Highest AOV", inr(hiAov.t.aov), hiAov.c)}
+    ${kpi("Most discounted", hiDisc.t.discPct.toFixed(1) + "%", hiDisc.c)}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>GMV by category</h2><p class="hint">${mlong(S.month)}, ₹ lakh</p><div class="chartbox"><canvas id="k1"></canvas></div></div>
+    <div class="card"><h2>Growth vs last month</h2><p class="hint">GMV change, %</p><div class="chartbox"><canvas id="k2"></canvas></div></div>
+  </div>
+  <div class="card"><h2>Category table</h2><p class="hint">${mlong(S.month)}</p><div class="tw"><table><thead><tr><th>Category</th><th>GMV</th><th>Share</th><th>vs last month</th><th>Orders</th><th>AOV</th><th>Discount % GMV</th><th>Weekly GMV</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><b>${r.c}</b></td><td>${money(r.t.gmv)}</td><td>${pct(r.t.gmv, T.gmv).toFixed(1)}%</td><td>${pm ? delta(r.t.gmv, r.p.gmv) : "–"}</td><td>${num(r.t.orders)}</td><td>${inr(r.t.aov)}</td><td>${r.t.discPct.toFixed(1)}%</td><td>${spark(r.spark)}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+  chart("k1", { type: "bar", data: { labels: rows.map(r => r.c), datasets: [barDS("GMV", rows.map(r => r.t.gmv/1e5))] }, options: opts(v => "₹" + Math.round(v) + " L", { horizontal: true }) });
+  chart("k2", { type: "bar", data: { labels: g.map(r => r.c), datasets: [{ ...barDS("Change", g.map(r => r.g)), backgroundColor: g.map(r => r.g >= 0 ? C("--green-3") : C("--critical")) }] }, options: opts(v => v.toFixed(0) + "%", { horizontal: true }) });
+}
+
+function customers() {
+  const all = scope(), pm = prevMonth(S.month, all), weeks = fullWeeks(), byW = groupBy(all, o => o.wk);
+  if (emptyMonth(all)) return;
+  const L = agg(all.filter(o => o.m === S.month)), P = agg(all.filter(o => o.m === pm));
+  const stores = storesIn(all).map(s => ({ s, t: agg(all.filter(o => o.store === s && o.m === S.month)), p: agg(all.filter(o => o.store === s && o.m === pm)) })).filter(r => r.t.orders).sort((a,b) => b.t.repeatPct - a.t.repeatPct);
+  $("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Orders from repeat customers", num(L.rep), pm ? delta(L.rep, P.rep) : "")}
+    ${kpi("Orders from new customers", num(L.newc), pm ? delta(L.newc, P.newc) : "")}
+    ${kpi("Repeat share", L.repeatPct.toFixed(1) + "%", pm ? delta(L.repeatPct, P.repeatPct, { mode: "pts", unit: " pts" }) : "")}
+    ${kpi("Discount % of GMV", L.discPct.toFixed(1) + "%", pm ? delta(L.discPct, P.discPct, { upGood: false, mode: "pts", unit: " pts" }) : "", "Lower discounts with rising repeat = healthier growth")}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Weekly orders: new vs repeat</h2><p class="hint">Orders per week</p><div class="chartbox"><canvas id="u1"></canvas></div></div>
+    <div class="card"><h2>Repeat share by week</h2><p class="hint">% of orders from returning customers</p><div class="chartbox"><canvas id="u2"></canvas></div></div>
+  </div>
+  <div class="card"><h2>Repeat share by ClubHouse</h2><p class="hint">${mlong(S.month)}. Newer ClubHouses usually start lower.</p><div class="tw"><table><thead><tr><th>ClubHouse</th><th>Repeat share</th><th>vs last month</th><th>Repeat orders</th><th>New orders</th><th>Discount % GMV</th></tr></thead><tbody>
+  ${stores.map(r => `<tr><td><b>${r.s}</b></td><td>${r.t.repeatPct.toFixed(1)}%<span class="bar"><span style="width:${r.t.repeatPct}%"></span></span></td><td>${r.p.orders ? delta(r.t.repeatPct, r.p.repeatPct, { mode: "pts", unit: " pts" }) : '<span class="muted">new</span>'}</td><td>${num(r.t.rep)}</td><td>${num(r.t.newc)}</td><td>${r.t.discPct.toFixed(1)}%</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+  chart("u1", { type: "line", data: { labels: weeks.map(dshort), datasets: [lineDS("Repeat customers", weeks.map(w => agg(byW.get(w)).rep), C("--green")), lineDS("New customers", weeks.map(w => agg(byW.get(w)).newc), C("--amber"))] }, options: opts(v => num(v), { legend: true }) });
+  chart("u2", { type: "line", data: { labels: weeks.map(dshort), datasets: [lineDS("Repeat share", weeks.map(w => agg(byW.get(w)).repeatPct), C("--green"), true)] }, options: opts(v => v.toFixed(0) + "%", { yMin: 50 }) });
+}
+
+function ops() {
+  const all = scope(), weeks = fullWeeks().slice(-12), stores = storesIn(all);
+  const alerts = checkRules(lastNDays(all, 7));
+  const cells = groupBy(all, o => o.store + "|" + o.wk);
+  const heat = (title, hint, f, fmt, lo, hi) => `
+    <div class="card"><h2>${title}</h2><p class="hint">${hint}</p><div class="tw"><table class="heat"><thead><tr><th style="text-align:left">ClubHouse</th>${weeks.map(w => `<th>${dshort(w)}</th>`).join("")}</tr></thead><tbody>
+    ${stores.map(s => `<tr><td>${s}</td>${weeks.map(w => { const rs = cells.get(s + "|" + w); if (!rs) return `<td style="background:#f6f2ea;color:#b9b1a2">–</td>`; const v = f(agg(rs)), t = (v-lo)/(hi-lo); return `<td style="background:${heatColor(t)};color:${t>.55?"#fff":"var(--ink)"}" title="${s}, week of ${dshort(w)}: ${fmt(v)}">${fmt(v)}</td>`; }).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <div class="legend" style="margin-top:8px"><span><span class="sw" style="background:${heatColor(0)}"></span>Healthy</span><span><span class="sw" style="background:${heatColor(.5)}"></span>Watch</span><span><span class="sw" style="background:${heatColor(1)}"></span>Problem</span></div></div>`;
+  $("view").innerHTML = `
+  <div class="grid g3">
+    <div class="card"><h2>Active alerts</h2><p class="hint">Rules applied to the last 7 days of data (to ${dshort(DATA.lastDate)})</p>
+      <ul class="alerts">${alerts.length ? alerts.map(a => `<li><div class="t">⚠ ${a.store}</div><div class="s">${a.why.join(" · ")} · ~${lakh(a.lost)} of orders cancelled.<br>Suggested: check rider roster, picking time and stock-outs; review daily until back under the limit.</div></li>`).join("") : `<li class="ok"><div class="t">✓ No ClubHouse breaks the rules</div></li>`}</ul></div>
+    <div class="card"><h2>Alert rules</h2><p class="hint">Change a limit and every page updates. Saved in this browser.</p>
+      <div style="display:grid;gap:10px">
+        <label class="small">Flag if cancellation rate is above<div class="row"><input type="number" id="rC" step="0.5" min="0" value="${S.rules.cancel}" style="width:90px"> %</div></label>
+        <label class="small">Flag if average delivery is above<div class="row"><input type="number" id="rD" step="1" min="0" value="${S.rules.delivery}" style="width:90px"> minutes</div></label>
+        <div class="row"><button class="primary" id="rSave">Apply rules</button><button class="ghost" id="rReset">Reset</button></div>
+      </div></div>
+  </div>
+  ${heat("Cancellation rate by week", "Last 12 weeks. Darker = worse.", t => t.cancelPct, v => v.toFixed(1) + "%", 1.5, 9)}
+  ${heat("Average delivery time by week", "Minutes, last 12 weeks. Darker = slower.", t => t.delivery, v => v.toFixed(0), 22, 38)}`;
+  $("rSave").onclick = () => { S.rules = { cancel: Number($("rC").value) || 5, delivery: Number($("rD").value) || 30 }; saveRules(); route(); };
+  $("rReset").onclick = () => { S.rules = { cancel: 5, delivery: 30 }; saveRules(); route(); };
+}
+
+function targets() {
+  const all = scope(), stores = storesIn(all);
+  if (emptyMonth(all)) return;
+  const rows = stores.map(s => ({ s, t: agg(all.filter(o => o.store === s && o.m === S.month)), tg: targetFor(s, S.month) })).sort((a,b) => b.t.gmv - a.t.gmv);
+  const withT = rows.filter(r => r.tg);
+  const tot = withT.reduce((a,r) => a + r.tg.target_gmv, 0), act = withT.reduce((a,r) => a + r.t.gmv, 0), actAll = rows.reduce((a,r) => a + r.t.gmv, 0);
+  const log = (DATA.targets || []).filter(t => t.updated_at).sort((a,b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  $("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Total target", tot ? cr(tot) : "–", tot ? `${withT.length} ClubHouses · ${mlong(S.month)}` : "no targets set for this month")}
+    ${kpi("Actual GMV", cr(actAll), tot ? `${pct(act, tot).toFixed(0)}% of target` : "")}
+    ${kpi("Gap to target", tot ? money(Math.max(0, tot - act)) : "–", tot ? (act >= tot ? '<span class="good">target met</span>' : '<span class="bad">short</span>') : "")}
+    ${kpi("ClubHouses on track", withT.length ? `${withT.filter(r => r.t.gmv >= r.tg.target_gmv).length} / ${withT.length}` : "–", "met or beat target")}
+  </div>
+  <div class="grid g3">
+    <div class="card"><h2>Target vs actual</h2><p class="hint">${mlong(S.month)}</p><div class="tw"><table><thead><tr><th>ClubHouse</th><th>Target</th><th>Actual</th><th>Achieved</th><th>Gap</th></tr></thead><tbody>
+      ${rows.map(r => { const a = r.tg ? pct(r.t.gmv, r.tg.target_gmv) : null; return `<tr><td><b>${r.s}</b></td><td>${r.tg ? money(r.tg.target_gmv) : '<span class="muted">not set</span>'}</td><td>${r.t.orders ? money(r.t.gmv) : "–"}</td><td>${a === null ? "–" : `${a.toFixed(0)}%<span class="bar"><span style="width:${Math.min(100,a)}%;background:${a>=100?C("--green"):a>=90?C("--green-3"):C("--amber")}"></span></span>`}</td><td class="${r.tg ? (r.t.gmv < r.tg.target_gmv ? "bad" : "good") : ""}">${r.tg ? (r.t.gmv >= r.tg.target_gmv ? "+" : "−") + money(Math.abs(r.t.gmv - r.tg.target_gmv)) : "–"}</td></tr>`; }).join("")}
+    </tbody></table></div></div>
+    <div class="card"><h2>Set a target</h2><p class="hint">Writes to the <b>Targets</b> tab of the Google Sheet.</p>
+      <div style="display:grid;gap:10px">
+        <label class="small">ClubHouse<br><select id="tS" style="width:100%">${stores.map(s => `<option>${s}</option>`).join("")}</select></label>
+        <label class="small">Month<br><select id="tM" style="width:100%">${DATA.months.map(m => `<option value="${m}"${m===S.month?" selected":""}>${mlong(m)}</option>`).join("")}</select></label>
+        <label class="small">Target GMV (₹ lakh)<br><input id="tV" type="number" min="0" step="0.1" placeholder="e.g. 330" style="width:100%"></label>
+        <button class="primary" id="tSave">Save to Google Sheet</button>
+        <div class="msg" id="tMsg"></div>
+      </div>
+      <h2 style="margin-top:18px">Change log</h2><p class="hint">Latest edits, read back from the sheet</p>
+      <div class="small">${log.length ? log.slice(0,6).map(t => `<div style="padding:5px 0;border-bottom:1px solid var(--grid)"><b>${t.store}</b> · ${ml(t.month)} → ${money(t.target_gmv)}<br><span class="muted">${t.updated_at}</span></div>`).join("") : '<span class="muted">No edits yet.</span>'}</div>
+    </div>
+  </div>`;
+  $("tSave").onclick = async () => {
+    const msg = $("tMsg"), v = Number($("tV").value);
+    if (!API) { msg.className = "msg bad"; msg.textContent = "Not connected to the sheet."; return; }
+    if (!v) { msg.className = "msg bad"; msg.textContent = "Enter a target in ₹ lakh."; return; }
+    const q = new URLSearchParams({ action: "setTarget", store: $("tS").value, month: $("tM").value, value: Math.round(v * 1e5) });
+    $("tSave").disabled = true; msg.className = "msg muted"; msg.textContent = "Saving to Google Sheet…";
+    try {
+      const j = await (await fetch(API + "?" + q, { redirect: "follow" })).json();
+      if (!j.ok) throw new Error(j.error || "failed");
+      msg.className = "msg good"; msg.textContent = `Saved: ${j.store}, ${ml(j.month)} → ${money(j.target_gmv)} (${j.updated_at}). Reloading…`;
+      await load();
+      const m2 = $("tMsg"); if (m2) { m2.className = "msg good"; m2.textContent = `Saved to the sheet: ${j.store}, ${ml(j.month)} → ${money(j.target_gmv)}.`; }
+    } catch (e) { msg.className = "msg bad"; msg.textContent = "Could not save: " + e.message; $("tSave").disabled = false; }
   };
 }
 
-function drawChart(id, cfg) {
-  if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart($(id), cfg);
+function report() {
+  const all = scope(), ws = fullWeeks();
+  if (!S.week || !ws.includes(S.week)) S.week = ws[ws.length-1];
+  const i = ws.indexOf(S.week), pw = ws[i-1];
+  const W = all.filter(o => o.wk === S.week), Pw = pw ? all.filter(o => o.wk === pw) : [];
+  const t = agg(W), p = agg(Pw), end = addDays(S.week, 6);
+  const ch = (a,b) => b ? (a-b)/b*100 : 0, sgn = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1);
+  const storeG = storesIn(W).map(s => { const a = agg(W.filter(o => o.store === s)), b = agg(Pw.filter(o => o.store === s)); return { s, a, g: ch(a.gmv, b.gmv), isNew: !b.orders }; });
+  const catG = [...new Set(W.map(o => o.category))].map(c => { const a = agg(W.filter(o => o.category === c)), b = agg(Pw.filter(o => o.category === c)); return { c, g: ch(a.gmv, b.gmv) }; }).sort((x,y) => y.g - x.g);
+  const alerts = checkRules(W);
+  const flaggedW = new Set(alerts.map(x => x.store));
+  const growers = storeG.filter(x => !x.isNew && !flaggedW.has(x.s)).sort((x,y) => y.g - x.g);
+  const m = end.slice(0,7), mtd = agg(all.filter(o => o.m === m && o.date <= end));
+  const tSum = storesIn(all).reduce((s, st) => s + ((targetFor(st, m) || {}).target_gmv || 0), 0);
+  const dim = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate(), day = +end.slice(8,10), pace = tSum ? pct(mtd.gmv, tSum * day / dim) : null;
+  const worstCat = catG[catG.length-1];
+  const wins = [
+    growers[0] && growers[0].g > 0 ? `${growers[0].s} grew GMV fastest (${sgn(growers[0].g)}% WoW to ${money(growers[0].a.gmv)}).` : null,
+    catG[0] && catG[0].g > 0 ? `${catG[0].c} was the top-growing category (${sgn(catG[0].g)}% WoW).` : null,
+    t.repeatPct >= p.repeatPct ? `Repeat share rose to ${t.repeatPct.toFixed(1)}% (${sgn(t.repeatPct - p.repeatPct)} pts).` : null,
+    t.discPct < p.discPct ? `Discounts fell to ${t.discPct.toFixed(1)}% of GMV while GMV ${t.gmv >= p.gmv ? "still grew" : "held"}.` : null
+  ].filter(Boolean);
+  const risks = [
+    ...alerts.map(a => `${a.store}: ${a.why.join(", ")}. About ${lakh(a.lost)} of orders were cancelled.`),
+    worstCat && worstCat.g < -2 ? `${worstCat.c} GMV fell ${Math.abs(worstCat.g).toFixed(1)}% WoW.` : null,
+    t.discPct - p.discPct > 0.5 ? `Discounts rose to ${t.discPct.toFixed(1)}% of GMV (${sgn(t.discPct - p.discPct)} pts).` : null,
+    t.cancelPct - p.cancelPct > 0.2 ? `Network cancellation rate rose to ${t.cancelPct.toFixed(1)}% (${sgn(t.cancelPct - p.cancelPct)} pts).` : null
+  ].filter(Boolean);
+  const actions = [
+    ...alerts.map(a => `${a.store}: daily check on rider roster, picking time and stock-outs until cancellations are under ${S.rules.cancel}% and delivery under ${S.rules.delivery} min.`),
+    pace !== null && pace < 100 ? `${mlong(m)} is pacing at ${pace.toFixed(0)}% of target. Review which ClubHouses are behind on the Targets page.` : null,
+    catG[0] && catG[0].g > 0 ? `Check stock cover for ${catG[0].c} so its growth isn't capped by availability.` : null
+  ].filter(Boolean);
+  const lede = `Week of ${dshort(S.week)}–${dshort(end)}: GMV ${money(t.gmv)}${pw ? ` (${sgn(ch(t.gmv, p.gmv))}% WoW)` : ""} on ${num(t.orders)} orders. AOV ${inr(t.aov)}, repeat share ${t.repeatPct.toFixed(1)}%, cancellations ${t.cancelPct.toFixed(1)}%, average delivery ${t.delivery.toFixed(1)} min.` + (pace !== null ? ` ${mlong(m)} month-to-date is at ${pace.toFixed(0)}% of target pace.` : "");
+  const list = a => a.length ? a : ["Nothing to flag this week."];
+  const text = [`Weekly business review · ${S.city === "ALL" ? "All cities" : S.city} (synthetic demo data)`, "", lede, "", "What went well", ...list(wins).map(x => "• " + x), "", "Watch-outs", ...list(risks).map(x => "• " + x), "", "Suggested actions", ...list(actions).map(x => "• " + x)].join("\n");
+  const tbl = [...storeG].sort((a,b) => b.a.gmv - a.a.gmv);
+  $("view").innerHTML = `
+  <div class="card"><div class="head"><div><h2>Weekly business review</h2><p class="hint">Written automatically from the data and the alert rules. Pick a week and copy it into Slack or email.</p></div>
+    <div class="row"><select id="wk">${ws.slice().reverse().map(w => `<option value="${w}"${w===S.week?" selected":""}>Week of ${dshort(w)}</option>`).join("")}</select><button class="primary" id="copy">Copy report</button></div></div>
+    <div class="report">
+      <p class="lede">${lede}</p>
+      <h3>What went well</h3><ul>${list(wins).map(x => `<li>${x}</li>`).join("")}</ul>
+      <h3>Watch-outs</h3><ul>${list(risks).map(x => `<li>${x}</li>`).join("")}</ul>
+      <h3>Suggested actions</h3><ul>${list(actions).map(x => `<li>${x}</li>`).join("")}</ul>
+      <h3>ClubHouse snapshot</h3>
+      <div class="tw"><table><thead><tr><th>ClubHouse</th><th>GMV</th><th>WoW</th><th>Orders</th><th>Cancel</th><th>Delivery</th></tr></thead><tbody>
+        ${tbl.map(r => `<tr><td>${r.s}</td><td>${money(r.a.gmv)}</td><td class="${r.isNew ? "" : r.g>=0?"good":"bad"}">${r.isNew ? '<span class="muted">new</span>' : sgn(r.g) + "%"}</td><td>${num(r.a.orders)}</td><td class="${r.a.cancelPct > S.rules.cancel ? "bad" : ""}">${r.a.cancelPct.toFixed(1)}%</td><td class="${r.a.delivery > S.rules.delivery ? "bad" : ""}">${r.a.delivery.toFixed(1)} min</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="msg muted small" id="cMsg" style="margin-top:10px"></div>
+  </div>`;
+  $("wk").onchange = e => { S.week = e.target.value; report(); };
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $("cMsg").textContent = "Copied. Paste it into Slack or an email."; }
+    catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); $("cMsg").textContent = "Copied."; } catch (x) { $("cMsg").textContent = "Copy was blocked by the browser. Select the text and copy it manually."; } ta.remove(); }
+  };
 }
 
-// Write-back: save a target to the Google Sheet
-$("targetForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = $("tMsg");
-  if (!API) { msg.className = "msg bad"; msg.textContent = "Not connected to the sheet yet, so nothing can be saved."; return; }
-  const store = $("tStore").value, value = Math.round(Number($("tValue").value) * 1e5), month = DATA.lastMonth;
-  $("tSave").disabled = true; msg.className = "msg"; msg.textContent = "Saving…";
-  try {
-    const q = new URLSearchParams({ action: "setTarget", store, month, value });
-    const res = await fetch(API + "?" + q, { redirect: "follow" });
-    const j = await res.json();
-    if (!j.ok) throw new Error(j.error || "failed");
-    msg.className = "msg good"; msg.textContent = `Saved: ${store} target for ${monthLabel(month)} is now ${fmtL(j.target_gmv)} (in the sheet at ${j.updated_at}).`;
-    await load();
-  } catch (err) {
-    msg.className = "msg bad"; msg.textContent = "Could not save: " + err.message;
-  } finally { $("tSave").disabled = false; }
-});
-
-$("storeSel").addEventListener("change", render);
-$("refresh").addEventListener("click", load);
+/* ---------------- events ---------------- */
+window.addEventListener("hashchange", route);
+$("fCity").onchange = e => { S.city = e.target.value; S.store = null; route(); };
+$("fMonth").onchange = e => { S.month = e.target.value; route(); };
+$("refresh").onclick = load;
 load();
 </script>
 </body>

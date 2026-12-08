@@ -1,4 +1,4 @@
-# Revenue & Ops dashboard (synthetic demo)
+# FirstClub RevOps Console (prototype, synthetic data)
 
 **SYNTHETIC DATA. Not FirstClub's real data.** Built as a bare-bones proof of concept for an interview.
 
@@ -12,7 +12,8 @@ Apps Script web app link   (apps-script/Code.gs, pasted inside the sheet)
 index.html dashboard       (this repo, hosted on Cloudflare Pages)
 ```
 
-- **Reads:** KPI tiles, monthly GMV, weekly cancellation rate, store table.
+- **Pages:** Overview · ClubHouses (with drill-down) · Categories · Customers · Ops health (heatmaps + editable alert rules) · Targets (write-back + change log) · Weekly report (auto-written WBR, copy to Slack/email).
+- **Filters:** city and month apply across pages.
 - **Rule:** flags any store with cancellations above 5% or delivery above 30 minutes in the last 7 days.
 - **Writes:** "Set a target" saves a monthly GMV target into the sheet's Targets tab.
 - If the sheet can't be reached, the page falls back to `snapshot.json` so the demo still works.
